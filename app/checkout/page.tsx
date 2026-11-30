@@ -84,6 +84,7 @@ function CheckoutContent() {
   const [form, setForm] = useState({
     customerName: "",
     phone: "",
+    address: "",
     instructions: ""
   });
   const [hasCachedProfile, setHasCachedProfile] = useState(false);
@@ -117,7 +118,8 @@ function CheckoutContent() {
                 setForm((prev) => ({
                   ...prev,
                   customerName: parsed.customerName || prev.customerName,
-                  phone: parsed.phone || prev.phone
+                  phone: parsed.phone || prev.phone,
+                  address: parsed.address || prev.address
                 }));
               }
             }
@@ -153,13 +155,14 @@ function CheckoutContent() {
   }
 
   // Save customer profile to localStorage
-  function saveProfile(name: string, phone: string) {
+  function saveProfile(name: string, phone: string, address: string) {
     try {
       localStorage.setItem(
         "ayotd_customer_profile",
         JSON.stringify({
           customerName: name.trim(),
-          phone: phone.trim()
+          phone: phone.trim(),
+          address: address.trim()
         })
       );
       setHasCachedProfile(true);
@@ -200,11 +203,17 @@ function CheckoutContent() {
       return;
     }
 
+    if (!form.address.trim()) {
+      setErrorMessage("Please enter your address.");
+      setBusy(false);
+      return;
+    }
+
     const payload = {
       customerName: form.customerName,
       phone: phoneCheck.normalized,
       fulfilmentType: "PICKUP",
-      address: null,
+      address: form.address.trim(),
       instructions: form.instructions || null,
       paymentMethod: "CASH",
       guestId: currentUser?.isGuest ? currentUser.id : undefined,
@@ -232,7 +241,7 @@ function CheckoutContent() {
       const orderId = data.orderId;
 
       // Save customer profile to cache
-      saveProfile(form.customerName, form.phone);
+      saveProfile(form.customerName, form.phone, form.address);
 
       // Clear persisted cart once order is confirmed
       try {
@@ -411,7 +420,7 @@ function CheckoutContent() {
                       const val = e.target.value;
                       setForm({ ...form, customerName: val });
                       if (val.trim() && form.phone.trim()) {
-                        saveProfile(val, form.phone);
+                        saveProfile(val, form.phone, form.address);
                       }
                     }}
                     className="text-sm"
@@ -437,7 +446,7 @@ function CheckoutContent() {
                       const normalized = digits.slice(0, 10);
                       setForm({ ...form, phone: normalized });
                       if (form.customerName.trim() && normalized.length === 10) {
-                        saveProfile(form.customerName, normalized);
+                        saveProfile(form.customerName, normalized, form.address);
                       }
                     }}
                     className={`text-sm ${
@@ -469,6 +478,26 @@ function CheckoutContent() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Address */}
+            <div className="pt-4 border-t border-zinc-800 space-y-3">
+              <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                Address *
+              </label>
+              <input
+                required
+                type="text"
+                placeholder="e.g. Hall 4, Room 218"
+                value={form.address}
+                onChange={(e) =>
+                  setForm({ ...form, address: e.target.value })
+                }
+                className="text-sm"
+              />
+              <p className="text-[11px] text-zinc-500">
+                Your pickup/delivery location.
+              </p>
             </div>
 
             {/* Order Notes (Optional) */}

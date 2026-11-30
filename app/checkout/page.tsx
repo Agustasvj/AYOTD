@@ -414,7 +414,7 @@ function CheckoutContent() {
                   <input
                     required
                     type="text"
-                    placeholder="e.g. Amina Wekesa"
+                    placeholder="e.g. John Doe"
                     value={form.customerName}
                     onChange={(e) => {
                       const val = e.target.value;

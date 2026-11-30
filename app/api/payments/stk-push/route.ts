@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { stkPushInputSchema } from "@/lib/validation";
-import { initiateSTKPush, getDarajaConfig } from "@/lib/daraja";
+import { initiateSTKPush, getDarajaConfig, DarajaBusinessType } from "@/lib/daraja";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -13,7 +13,12 @@ export async function POST(req: Request) {
     );
   }
 
-  const { orderId, phone, amount } = parsed.data;
+  const { orderId, phone, amount, businessType } = parsed.data as {
+    orderId: string;
+    phone: string;
+    amount: number;
+    businessType?: DarajaBusinessType;
+  };
   const config = getDarajaConfig();
 
   // If Daraja credentials are not set on server, provide a clear sandbox/dev message
@@ -46,7 +51,8 @@ export async function POST(req: Request) {
     phone,
     amount,
     orderNumber,
-    description: `AYOTD ${orderNumber}`
+    description: `AYOTD ${orderNumber}`,
+    businessType
   });
 
   if (!result.success) {

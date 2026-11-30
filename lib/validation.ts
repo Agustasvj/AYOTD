@@ -185,7 +185,8 @@ export const stkPushInputSchema = z.object({
     .refine((val) => kenyanPhoneRegex.test(val), {
       message: "Invalid Kenyan phone number"
     }),
-  amount: z.number().int().positive("Amount must be a positive integer in KES")
+  amount: z.number().int().positive("Amount must be a positive integer in KES"),
+  businessType: z.enum(["paybill", "till"]).optional().default("paybill")
 });
 
 export const updateOrderStatusSchema = z.object({

@@ -80,11 +80,14 @@ export async function getDarajaAccessToken(): Promise<string> {
   return data.access_token;
 }
 
+export type DarajaBusinessType = "paybill" | "till";
+
 export interface InitiateSTKPushParams {
   phone: string;
   amount: number;
   orderNumber: string;
   description?: string;
+  businessType?: DarajaBusinessType;
 }
 
 export interface STKPushResult {
@@ -105,25 +108,34 @@ export async function initiateSTKPush(params: InitiateSTKPushParams): Promise<ST
     };
   }
 
+  const businessType = params.businessType || "paybill";
+
   try {
     const accessToken = await getDarajaAccessToken();
     const timestamp = generateDarajaTimestamp();
     const password = generateDarajaPassword(config.shortcode!, config.passkey!, timestamp);
     const formattedPhone = formatKenyanPhone(params.phone);
 
-    const payload = {
+    const isTill = businessType === "till";
+    const transactionType = isTill ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline";
+
+    const payload: Record<string, any> = {
       BusinessShortCode: config.shortcode,
       Password: password,
       Timestamp: timestamp,
-      TransactionType: "CustomerPayBillOnline",
+      TransactionType: transactionType,
       Amount: Math.round(params.amount),
       PartyA: formattedPhone,
       PartyB: config.shortcode,
       PhoneNumber: formattedPhone,
       CallBackURL: config.callbackUrl,
-      AccountReference: params.orderNumber.slice(0, 12),
       TransactionDesc: (params.description || "AYOTD Food Order").slice(0, 32)
     };
+
+    if (!isTill) {
+      // AccountReference is required for Paybill, not used for Till/Buy Goods
+      payload.AccountReference = params.orderNumber.slice(0, 12);
+    }
 
     const res = await fetch(`${config.baseUrl}/mpesa/stkpush/v1/processrequest`, {
       method: "POST",

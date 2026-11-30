@@ -6,14 +6,10 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import type { MenuItem } from "@/lib/types";
 import { demoMenu } from "@/lib/demo-menu";
-import { kes, KES_DELIVERY_FEE } from "@/lib/money";
+import { kes } from "@/lib/money";
 import { validateKenyanPhone } from "@/lib/validation";
 import {
   ArrowLeft,
-  Truck,
-  Store,
-  CreditCard,
-  Banknote,
   CheckCircle2,
   AlertCircle,
   ShieldCheck,
@@ -21,9 +17,6 @@ import {
   Loader2,
   Check,
   UserCheck,
-  PlusCircle,
-  MapPin,
-  Trash2,
   User,
   Sparkles,
   LogOut,
@@ -91,25 +84,15 @@ function CheckoutContent() {
   const [form, setForm] = useState({
     customerName: "",
     phone: "",
-    fulfilmentType: "DELIVERY" as "DELIVERY" | "PICKUP",
-    address: "",
-    instructions: "",
-    paymentMethod: "MPESA" as "MPESA" | "CASH"
+    instructions: ""
   });
-
-  // Cached customer profile & saved addresses
-  const [savedAddresses, setSavedAddresses] = useState<string[]>([]);
   const [hasCachedProfile, setHasCachedProfile] = useState(false);
-  const [showAddressManager, setShowAddressManager] = useState(false);
-  const [newAddressInput, setNewAddressInput] = useState("");
 
   // Customer Auth Session state
   const [currentUser, setCurrentUser] = useState<{
     id: string;
     name: string;
     phone: string;
-    address?: string;
-    addresses?: string[];
     isGuest: boolean;
   } | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -134,12 +117,8 @@ function CheckoutContent() {
                 setForm((prev) => ({
                   ...prev,
                   customerName: parsed.customerName || prev.customerName,
-                  phone: parsed.phone || prev.phone,
-                  address: parsed.address || (parsed.addresses && parsed.addresses[0]) || prev.address
+                  phone: parsed.phone || prev.phone
                 }));
-              }
-              if (Array.isArray(parsed.addresses)) {
-                setSavedAddresses(parsed.addresses);
               }
             }
           } catch {}
@@ -152,24 +131,15 @@ function CheckoutContent() {
     id: string;
     name: string;
     phone: string;
-    address?: string;
-    addresses?: string[];
     isGuest: boolean;
   }) {
     setCurrentUser(user);
     setHasCachedProfile(true);
-    const primaryAddr = user.address || (user.addresses && user.addresses[0]) || "";
     setForm((prev) => ({
       ...prev,
       customerName: user.isGuest ? prev.customerName : (user.name || prev.customerName),
-      phone: user.phone || prev.phone,
-      address: primaryAddr || prev.address
+      phone: user.phone || prev.phone
     }));
-    if (user.addresses && user.addresses.length > 0) {
-      setSavedAddresses(user.addresses);
-    } else if (primaryAddr) {
-      setSavedAddresses([primaryAddr]);
-    }
   }
 
   async function handleLogout() {
@@ -177,53 +147,28 @@ function CheckoutContent() {
     setCurrentUser(null);
     setHasCachedProfile(false);
     setForm((prev) => ({ ...prev, customerName: "", phone: "", address: "" }));
-    setSavedAddresses([]);
     try {
       localStorage.removeItem("ayotd_customer_profile");
     } catch {}
   }
 
-  // Save profile and address list helper
-  function saveProfile(name: string, phone: string, address: string, allAddresses: string[]) {
+  // Save customer profile to localStorage
+  function saveProfile(name: string, phone: string) {
     try {
-      const cleanAddresses = Array.from(new Set([address, ...allAddresses].map((a) => a.trim()).filter(Boolean)));
       localStorage.setItem(
         "ayotd_customer_profile",
         JSON.stringify({
           customerName: name.trim(),
-          phone: phone.trim(),
-          address: address.trim(),
-          addresses: cleanAddresses
+          phone: phone.trim()
         })
       );
-      setSavedAddresses(cleanAddresses);
       setHasCachedProfile(true);
     } catch {
       // ignore
     }
   }
 
-  function handleAddAddress(addr: string) {
-    const trimmed = addr.trim();
-    if (!trimmed) return;
-    const updated = Array.from(new Set([...savedAddresses, trimmed]));
-    setSavedAddresses(updated);
-    setForm((prev) => ({ ...prev, address: trimmed }));
-    setNewAddressInput("");
-    saveProfile(form.customerName, form.phone, trimmed, updated);
-  }
-
-  function handleRemoveAddress(addrToRemove: string) {
-    const updated = savedAddresses.filter((a) => a !== addrToRemove);
-    setSavedAddresses(updated);
-    if (form.address === addrToRemove) {
-      setForm((prev) => ({ ...prev, address: updated[0] || "" }));
-    }
-    saveProfile(form.customerName, form.phone, form.address === addrToRemove ? (updated[0] || "") : form.address, updated);
-  }
-
-  const deliveryFee = form.fulfilmentType === "DELIVERY" ? KES_DELIVERY_FEE : 0;
-  const grandTotal = subtotal + deliveryFee;
+  const grandTotal = subtotal;
 
   const phoneValidation = useMemo(
     () => (form.phone.trim() ? validateKenyanPhone(form.phone) : null),
@@ -255,15 +200,13 @@ function CheckoutContent() {
       return;
     }
 
-    if (form.fulfilmentType === "DELIVERY" && !form.address.trim()) {
-      setErrorMessage("Please enter your campus delivery location (e.g., Hostel & Room).");
-      setBusy(false);
-      return;
-    }
-
     const payload = {
-      ...form,
+      customerName: form.customerName,
       phone: phoneCheck.normalized,
+      fulfilmentType: "PICKUP",
+      address: null,
+      instructions: form.instructions || null,
+      paymentMethod: "CASH",
       guestId: currentUser?.isGuest ? currentUser.id : undefined,
       customerId: currentUser && !currentUser.isGuest ? currentUser.id : undefined,
       items: items.map((x) => ({
@@ -288,36 +231,14 @@ function CheckoutContent() {
       const orderNumber = data.orderNumber;
       const orderId = data.orderId;
 
-      // Save customer profile and chosen address to cache
-      saveProfile(form.customerName, form.phone, form.address, savedAddresses);
+      // Save customer profile to cache
+      saveProfile(form.customerName, form.phone);
 
       // Clear persisted cart once order is confirmed
       try {
         localStorage.removeItem("ayotd_cart");
       } catch {
         // ignore
-      }
-
-      // 2. If M-Pesa is selected, initiate Daraja STK Push
-      if (form.paymentMethod === "MPESA") {
-        setStkPromptMessage("Initiating M-Pesa STK push prompt to your phone...");
-        try {
-          const stkRes = await fetch("/api/payments/stk-push", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId: orderId.startsWith("demo-") ? "00000000-0000-0000-0000-000000000000" : orderId,
-              phone: form.phone,
-              amount: grandTotal
-            })
-          });
-          const stkData = await stkRes.json();
-          if (stkData.message) {
-            setStkPromptMessage(stkData.message);
-          }
-        } catch {
-          // STK push trigger fail shouldn't break order creation; customer can retry on tracking page
-        }
       }
 
       // Small delay so user can read message, then navigate to tracking
@@ -346,7 +267,7 @@ function CheckoutContent() {
             Confirm Your Meal
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Enter your delivery details and choose your preferred payment method.
+            Enter your name and phone number to place your order.
           </p>
         </div>
       </div>
@@ -490,7 +411,7 @@ function CheckoutContent() {
                       const val = e.target.value;
                       setForm({ ...form, customerName: val });
                       if (val.trim() && form.phone.trim()) {
-                        saveProfile(val, form.phone, form.address, savedAddresses);
+                        saveProfile(val, form.phone);
                       }
                     }}
                     className="text-sm"
@@ -516,7 +437,7 @@ function CheckoutContent() {
                       const normalized = digits.slice(0, 10);
                       setForm({ ...form, phone: normalized });
                       if (form.customerName.trim() && normalized.length === 10) {
-                        saveProfile(form.customerName, normalized, form.address, savedAddresses);
+                        saveProfile(form.customerName, normalized);
                       }
                     }}
                     className={`text-sm ${
@@ -550,234 +471,23 @@ function CheckoutContent() {
               </div>
             </div>
 
-            {/* Fulfilment Selection */}
-            <div className="pt-4 border-t border-zinc-800">
-              <h2 className="text-lg font-bold text-white mb-4">
-                2. Delivery or Campus Collection
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, fulfilmentType: "DELIVERY" })}
-                  className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                    form.fulfilmentType === "DELIVERY"
-                      ? "border-red-600 bg-red-950/40 text-white shadow-sm"
-                      : "border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700"
-                  }`}
-                >
-                  <Truck size={20} className="text-red-400 shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-sm text-white">Campus Delivery</div>
-                    <div className="text-xs text-zinc-400 mt-0.5">
-                      +{kes(KES_DELIVERY_FEE)} to hostel / room
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, fulfilmentType: "PICKUP" })}
-                  className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                    form.fulfilmentType === "PICKUP"
-                      ? "border-red-600 bg-red-950/40 text-white shadow-sm"
-                      : "border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700"
-                  }`}
-                >
-                  <Store size={20} className="text-red-400 shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-sm text-white">Counter Collection</div>
-                    <div className="text-xs text-zinc-400 mt-0.5">Free at AYOTD counter</div>
-                  </div>
-                </button>
-              </div>
-
-              {form.fulfilmentType === "DELIVERY" && (
-                <div className="space-y-4 animate-fade-in">
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                        Delivery Address *
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddressManager(!showAddressManager)}
-                        className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 transition"
-                      >
-                        <MapPin size={12} />
-                        {showAddressManager ? "Close Address Book" : savedAddresses.length > 0 ? "Saved Addresses" : "Save Multiple Addresses"}
-                      </button>
-                    </div>
-
-                    {/* Saved address selector pills */}
-                    {savedAddresses.length > 0 && (
-                      <div className="mb-3 flex flex-wrap gap-1.5">
-                        {savedAddresses.map((addr) => (
-                          <button
-                            key={addr}
-                            type="button"
-                            onClick={() => {
-                              setForm({ ...form, address: addr });
-                              saveProfile(form.customerName, form.phone, addr, savedAddresses);
-                            }}
-                            className={`text-xs px-2.5 py-1 rounded-lg border transition-all text-left flex items-center gap-1.5 ${
-                              form.address === addr
-                                ? "border-red-600 bg-red-950/60 text-white font-medium"
-                                : "border-zinc-800 bg-zinc-900/80 text-zinc-400 hover:border-zinc-700"
-                            }`}
-                          >
-                            <span className="truncate max-w-[200px]">{addr}</span>
-                            {form.address === addr && <Check size={12} className="text-red-400 shrink-0" />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    <textarea
-                      required
-                      rows={2}
-                      placeholder="e.g. Hall 4, 2nd Floor, Room 218"
-                      value={form.address}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setForm({ ...form, address: val });
-                      }}
-                      onBlur={() => {
-                        if (form.address.trim()) {
-                          saveProfile(form.customerName, form.phone, form.address, savedAddresses);
-                        }
-                      }}
-                      className="text-sm"
-                    />
-
-                    {/* Multiple address manager accordion */}
-                    {showAddressManager && (
-                      <div className="mt-3 p-3.5 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-3">
-                        <div className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                          <MapPin size={13} className="text-red-400" />
-                          <span>Manage Saved Delivery Addresses</span>
-                        </div>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            placeholder="Add another address (e.g. Hall 4, Room 218)"
-                            value={newAddressInput}
-                            onChange={(e) => setNewAddressInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                handleAddAddress(newAddressInput);
-                              }
-                            }}
-                            className="text-xs py-2 flex-1"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleAddAddress(newAddressInput)}
-                            className="btn-secondary text-xs px-3 py-2 shrink-0 flex items-center gap-1"
-                          >
-                            <PlusCircle size={13} /> Add
-                          </button>
-                        </div>
-                        {savedAddresses.length > 0 && (
-                          <div className="space-y-1.5 pt-1">
-                            {savedAddresses.map((addr) => (
-                              <div
-                                key={addr}
-                                className="flex items-center justify-between text-xs p-2 rounded-lg bg-zinc-950 border border-zinc-850"
-                              >
-                                <span className="text-zinc-300 truncate max-w-[240px] sm:max-w-[340px]">
-                                  {addr}
-                                </span>
-                                <div className="flex items-center gap-2">
-                                  {form.address !== addr && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setForm({ ...form, address: addr });
-                                        saveProfile(form.customerName, form.phone, addr, savedAddresses);
-                                      }}
-                                      className="text-red-400 hover:underline text-[11px]"
-                                    >
-                                      Use
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveAddress(addr)}
-                                    className="text-zinc-500 hover:text-red-400 p-1"
-                                    title="Delete address"
-                                  >
-                                    <Trash2 size={12} />
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="mt-4">
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
-                  Delivery Instructions / Notes (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Call when outside, leave at security desk..."
-                  value={form.instructions}
-                  onChange={(e) =>
-                    setForm({ ...form, instructions: e.target.value })
-                  }
-                  className="text-sm"
-                />
-              </div>
-            </div>
-
-            {/* Payment Method */}
-            <div className="pt-4 border-t border-zinc-800">
-              <h2 className="text-lg font-bold text-white mb-4">
-                3. Payment Method
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, paymentMethod: "MPESA" })}
-                  className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                    form.paymentMethod === "MPESA"
-                      ? "border-red-600 bg-red-950/40 text-white"
-                      : "border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700"
-                  }`}
-                >
-                  <CreditCard size={20} className="text-emerald-400 shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-sm text-white">M-Pesa STK Push</div>
-                    <div className="text-xs text-zinc-400 mt-0.5">
-                      Instant PIN prompt on phone
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, paymentMethod: "CASH" })}
-                  className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                    form.paymentMethod === "CASH"
-                      ? "border-red-600 bg-red-950/40 text-white"
-                      : "border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700"
-                  }`}
-                >
-                  <Banknote size={20} className="text-amber-400 shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-sm text-white">Cash Payment</div>
-                    <div className="text-xs text-zinc-400 mt-0.5">
-                      Pay on delivery / collection
-                    </div>
-                  </div>
-                </button>
-              </div>
+            {/* Order Notes (Optional) */}
+            <div className="pt-4 border-t border-zinc-800 space-y-3">
+              <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                Order Notes (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Extra chili, no onions..."
+                value={form.instructions}
+                onChange={(e) =>
+                  setForm({ ...form, instructions: e.target.value })
+                }
+                className="text-sm"
+              />
+              <p className="text-[11px] text-zinc-500">
+                All orders are collected at our counter. Pay Cash on collection.
+              </p>
             </div>
 
             {/* Status / Errors */}
@@ -835,10 +545,6 @@ function CheckoutContent() {
               <div className="flex justify-between text-zinc-400">
                 <span>Food Subtotal</span>
                 <span>{kes(subtotal)}</span>
-              </div>
-              <div className="flex justify-between text-zinc-400">
-                <span>Fulfilment ({form.fulfilmentType})</span>
-                <span>{deliveryFee > 0 ? kes(deliveryFee) : "Free"}</span>
               </div>
               <div className="pt-3 border-t border-zinc-800 flex justify-between font-bold text-xl text-white">
                 <span>Grand Total</span>

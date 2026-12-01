@@ -91,9 +91,8 @@ export async function POST(req: Request) {
           orderNumber: botResult.orderNumber
         });
 
-        // 3. If the bot created an order, optionally send the confirmation via WhatsApp
-        // (processInboundWhatsAppMessage already builds the reply text; send it now)
-        if (botResult.handled && botResult.reply && db) {
+        // 3. Send the bot's reply back to the student via Meta WhatsApp Cloud API
+        if (botResult.handled && botResult.reply) {
           await sendWhatsAppMessageFromBot(msg.senderPhone, botResult.reply);
         }
 

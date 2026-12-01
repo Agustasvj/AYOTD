@@ -17,6 +17,15 @@ import {
 
 export default function WhatsAppInboxPage() {
   const [messages, setMessages] = useState<any[]>([]);
+  const [botStatus, setBotStatus] = useState<{
+    isConfigured: boolean;
+    hasToken: boolean;
+    hasPhoneNumberId: boolean;
+    hasVerifyToken: boolean;
+    hasAppSecret: boolean;
+    webhookPath: string;
+    webhookUrl: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("ALL");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -28,6 +37,7 @@ export default function WhatsAppInboxPage() {
       const res = await fetch(`/api/admin/whatsapp${q}`);
       const data = await res.json();
       setMessages(data.messages || []);
+      if (data.botStatus) setBotStatus(data.botStatus);
     } catch {
       setMessages([]);
     } finally {
@@ -78,6 +88,60 @@ export default function WhatsAppInboxPage() {
           </button>
         </div>
       </div>
+
+      {/* Meta Cloud API Bot Connection Card */}
+      {botStatus && (
+        <section className="panel p-5 border-zinc-800 bg-zinc-900/50 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck
+                size={18}
+                className={botStatus.isConfigured ? "text-emerald-400" : "text-amber-400"}
+              />
+              <div>
+                <h2 className="text-sm font-bold text-white">
+                  Meta WhatsApp Cloud API Bot:{" "}
+                  <span className={botStatus.isConfigured ? "text-emerald-400" : "text-amber-400"}>
+                    {botStatus.isConfigured ? "Connected & Ready" : "Waiting for Heroku Config Vars"}
+                  </span>
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Webhook Callback URL:{" "}
+                  <code className="text-emerald-300 bg-black/50 px-1.5 py-0.5 rounded font-mono">
+                    {botStatus.webhookUrl}
+                  </code>
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 text-[11px]">
+              {[
+                { label: "ACCESS_TOKEN", ok: botStatus.hasToken },
+                { label: "PHONE_NUMBER_ID", ok: botStatus.hasPhoneNumberId },
+                { label: "VERIFY_TOKEN", ok: botStatus.hasVerifyToken },
+                { label: "APP_SECRET", ok: botStatus.hasAppSecret }
+              ].map((item) => (
+                <span
+                  key={item.label}
+                  className={`px-2.5 py-1 rounded-full border font-mono ${
+                    item.ok
+                      ? "bg-emerald-950/60 border-emerald-800 text-emerald-300"
+                      : "bg-zinc-950 border-zinc-800 text-zinc-400"
+                  }`}
+                >
+                  {item.ok ? "✓" : "○"} {item.label}
+                </span>
+              ))}
+            </div>
+          </div>
+          <p className="text-[11px] text-zinc-400">
+            Bot commands supported automatically: <strong className="text-zinc-200">hi</strong>,{" "}
+            <strong className="text-zinc-200">menu</strong>, numbered/free-text ordering (e.g.{" "}
+            <em>2x #1</em> or <em>2 Chicken Pilau, Hall 4 Room 218, M-Pesa</em>),{" "}
+            <strong className="text-zinc-200">track</strong>, and{" "}
+            <strong className="text-zinc-200">cancel</strong>.
+          </p>
+        </section>
+      )}
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2">

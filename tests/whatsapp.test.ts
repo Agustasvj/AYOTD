@@ -6,6 +6,11 @@ import {
   extractWhatsAppMessages,
   parseDraftOrderFromText
 } from "../lib/whatsapp";
+import {
+  extractOrderLines,
+  processInboundWhatsAppMessage
+} from "../lib/whatsapp-bot";
+import { demoMenu } from "../lib/demo-menu";
 
 describe("Meta WhatsApp Cloud API Integration Tests", () => {
   test("verifies valid HMAC-SHA256 signature against payload", () => {
@@ -66,6 +71,42 @@ describe("Meta WhatsApp Cloud API Integration Tests", () => {
     const parsed = parseDraftOrderFromText(message);
     assert.ok(parsed.locationHint);
     assert.match(parsed.locationHint, /Hall 4/i);
+  });
+
+  test("extracts item quantities and numbered menu selections accurately", () => {
+    const firstItem = demoMenu[0];
+    const secondItem = demoMenu[1];
+
+    const byName = extractOrderLines(`2 ${firstItem.name} and 3x ${secondItem.name}`, demoMenu);
+    assert.equal(byName.length, 2);
+    assert.equal(byName[0].quantity, 2);
+    assert.equal(byName[1].quantity, 3);
+
+    const byNumber = extractOrderLines("2x #1, #2", demoMenu);
+    assert.equal(byNumber.length, 2);
+    assert.equal(byNumber[0].item.id, firstItem.id);
+    assert.equal(byNumber[0].quantity, 2);
+    assert.equal(byNumber[1].item.id, secondItem.id);
+    assert.equal(byNumber[1].quantity, 1);
+  });
+
+  test("responds to 'menu', 'track', and 'cancel' bot commands", async () => {
+    const menuRes = await processInboundWhatsAppMessage("254712345678", "Brian", "menu");
+    assert.equal(menuRes.handled, true);
+    assert.match(menuRes.reply || "", /Today's Menu/i);
+    assert.match(menuRes.reply || "", /Ksh|KES/i);
+
+    const trackRes = await processInboundWhatsAppMessage("254712345678", "Brian", "track");
+    assert.equal(trackRes.handled, true);
+    assert.ok(trackRes.reply && trackRes.reply.length > 0);
+
+    const partial = await processInboundWhatsAppMessage("254712345678", "Brian", `2 ${demoMenu[0].name} deliver to`);
+    assert.equal(partial.handled, true);
+    assert.match(partial.reply || "", /delivery address/i);
+
+    const cancelled = await processInboundWhatsAppMessage("254712345678", "Brian", "cancel");
+    assert.equal(cancelled.handled, true);
+    assert.match(cancelled.reply || "", /cancelled/i);
   });
 });
 

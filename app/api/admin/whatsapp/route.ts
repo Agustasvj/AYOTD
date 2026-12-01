@@ -1,14 +1,31 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getWhatsAppConfig } from "@/lib/whatsapp";
+
+function buildWhatsAppStatus() {
+  const cfg = getWhatsAppConfig();
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+  return {
+    isConfigured: cfg.isConfigured,
+    hasToken: Boolean(cfg.token),
+    hasPhoneNumberId: Boolean(cfg.phoneNumberId),
+    hasVerifyToken: Boolean(cfg.verifyToken),
+    hasAppSecret: Boolean(cfg.appSecret),
+    webhookPath: "/api/webhooks/whatsapp",
+    webhookUrl: appUrl ? `${appUrl}/api/webhooks/whatsapp` : "/api/webhooks/whatsapp"
+  };
+}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const status = url.searchParams.get("status");
   const db = getSupabaseAdmin();
+  const botStatus = buildWhatsAppStatus();
 
   if (!db) {
     // Provide sample WhatsApp queue data in demo mode
     return NextResponse.json({
+      botStatus,
       messages: [
         {
           id: "wa-demo-1",
@@ -71,7 +88,7 @@ export async function GET(req: Request) {
       throw new Error(error.message);
     }
 
-    return NextResponse.json({ messages: messages || [] });
+    return NextResponse.json({ botStatus, messages: messages || [] });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to load WhatsApp messages." },

@@ -44,17 +44,21 @@ describe("Input Validation & Zod Schema Tests", () => {
     }
   });
 
-  test("accepts pickup/collection order with empty address", () => {
-    const validPickupOrder = {
-      customerName: "Kevin Otieno",
-      phone: "0112345678",
-      fulfilmentType: "PICKUP",
-      paymentMethod: "CASH",
-      items: [{ menuItemId: "meal-2", quantity: 1 }]
-    };
+  test("accepts pickup/collection order with empty address and null or empty instructions", () => {
+    for (const instructions of [undefined, null, ""]) {
+      const validPickupOrder = {
+        customerName: "Kevin Otieno",
+        phone: "0112345678",
+        fulfilmentType: "PICKUP",
+        address: "Hall 4, Room 218",
+        instructions,
+        paymentMethod: "CASH",
+        items: [{ menuItemId: "meal-2", quantity: 1 }]
+      };
 
-    const result = createOrderSchema.safeParse(validPickupOrder);
-    assert.equal(result.success, true);
+      const result = createOrderSchema.safeParse(validPickupOrder);
+      assert.equal(result.success, true, `Expected instructions=${String(instructions)} to be accepted`);
+    }
   });
 
   test("validates Kenyan phone number regex formats", () => {

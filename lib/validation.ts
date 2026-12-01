@@ -150,12 +150,30 @@ export const orderBaseSchema = z.object({
       message: "Please enter a valid Kenyan phone number (e.g. 0712345678 or 0112345678)"
     }),
   fulfilmentType: fulfilmentTypeEnum,
-  address: z.string().trim().max(300).optional(),
-  instructions: z.string().trim().max(500).optional(),
+  address: z
+    .string()
+    .trim()
+    .max(300)
+    .nullish()
+    .transform((val) => val || undefined),
+  instructions: z
+    .string()
+    .trim()
+    .max(500)
+    .nullish()
+    .transform((val) => val || undefined),
   paymentMethod: paymentMethodEnum,
   items: z.array(orderItemInputSchema).min(1, "Order must contain at least one meal"),
-  guestId: z.string().trim().optional(),
-  customerId: z.string().trim().optional()
+  guestId: z
+    .string()
+    .trim()
+    .nullish()
+    .transform((val) => val || undefined),
+  customerId: z
+    .string()
+    .trim()
+    .nullish()
+    .transform((val) => val || undefined)
 });
 
 export const createOrderSchema = orderBaseSchema.refine(

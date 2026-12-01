@@ -214,7 +214,7 @@ function CheckoutContent() {
       phone: phoneCheck.normalized,
       fulfilmentType: "PICKUP",
       address: form.address.trim(),
-      instructions: form.instructions || null,
+      instructions: form.instructions.trim() || undefined,
       paymentMethod: "CASH",
       guestId: currentUser?.isGuest ? currentUser.id : undefined,
       customerId: currentUser && !currentUser.isGuest ? currentUser.id : undefined,

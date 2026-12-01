@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agustasvj.github.io/svjeff-portfolio/schemas/project-manifest.json",
+  "schemaVersion": 1,
+  "featured": true,
+  "featuredOrder": 6,
+  "title": "AYOTD — Food Ordering & Operations Platform",
+  "description": "A full-stack food commerce and campus operations platform for A Year or Two Delicacies, unifying customer ordering, kitchen workflows, rider dispatch, WhatsApp order intake, and payment reconciliation.",
+  "category": "software",
+  "stage": "implementation",
+  "technologies": [
+    "Next.js 15",
+    "React 19",
+    "TypeScript",
+    "Supabase PostgreSQL",
+    "Safaricom Daraja API",
+    "Meta WhatsApp Cloud API",
+    "Zod",
+    "Tailwind CSS"
+  ],
+  "preview": {
+    "type": "none"
+  },
+  "milestones": [
+    {
+      "name": "Customer storefront and guest checkout workflows documented",
+      "completed": true
+    },
+    {
+      "name": "Order management, kitchen display, and rider workflows documented",
+      "completed": true
+    },
+    {
+      "name": "M-Pesa and WhatsApp integration workflows documented",
+      "completed": true
+    },
+    {
+      "name": "Deployment and live production operation independently verified",
+      "completed": false
+    }
+  ]
+}

@@ -3,14 +3,15 @@ import crypto from "crypto";
 export const STAFF_COOKIE_NAME = "ayotd_staff_session";
 
 export function getAdminPasscode(): string {
-  return process.env.ADMIN_PASSCODE?.trim() || "2026";
+  return process.env.ADMIN_PASSCODE?.trim() || (process.env.NODE_ENV === "production" ? "" : "2026");
 }
 
 function getSecretKey(): string {
   return (
+    process.env.ADMIN_SESSION_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    "ayotd-campus-delicacies-secret-key-2026"
+    (process.env.NODE_ENV === "production" ? "" : "ayotd-local-development-session-secret")
   );
 }
 

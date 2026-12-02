@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getDemoMenu, getDemoCategories } from "@/lib/demo-menu";
-import { getCachedMenu, setCachedMenu, getStaleMenu } from "@/lib/menu-cache";
+import { getCachedMenu, setCachedMenu } from "@/lib/menu-cache";
 import { shouldRevalidate, finishRevalidation } from "@/lib/fast-cache";
 
 async function fetchFreshMenu(includeUnavailable: boolean) {

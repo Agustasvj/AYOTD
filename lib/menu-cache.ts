@@ -1,4 +1,3 @@
-import { demoMenu, demoCategories } from "./demo-menu";
 import { getFromCache, setToCache, invalidatePrefix } from "./fast-cache";
 
 export interface MenuCacheEntry {
@@ -38,8 +37,8 @@ export function getStaleMenu(): MenuCacheEntry {
   const cached = getFromCache<MenuCacheEntry>(MENU_KEY);
   if (cached.data) return cached.data;
   return {
-    items: demoMenu,
-    categories: demoCategories,
+    items: [],
+    categories: [],
     demo: false,
     cachedAt: Date.now()
   };

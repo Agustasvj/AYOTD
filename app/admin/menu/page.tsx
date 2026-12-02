@@ -105,12 +105,15 @@ export default function MenuManagementPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, is_available: !current })
       });
-      if (res.ok) {
-        setItems((prev) =>
-          prev.map((it) => (it.id === id ? { ...it, is_available: !current } : it))
-        );
-        showToast(!current ? "Marked as Available" : "Marked as Sold Out");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        showToast(data.error || "Could not update menu availability.", "error");
+        return;
       }
+      setItems((prev) => prev.map((it) => it.id === id ? { ...it, is_available: data.item?.is_available ?? !current } : it));
+      showToast(!current ? "Marked as Available" : "Marked as Sold Out");
+    } catch {
+      showToast("Network error updating availability.", "error");
     } finally {
       setBusyId(null);
     }

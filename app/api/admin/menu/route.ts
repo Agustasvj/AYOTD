@@ -1,21 +1,17 @@
 import { NextResponse } from "next/server";
+import { isStaffAuthorized } from "@/lib/admin-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { menuItemSchema, categorySchema } from "@/lib/validation";
 import { invalidateMenuCache } from "@/lib/menu-cache";
-import { deleteDemoMeal, deleteDemoCategory } from "@/lib/demo-menu";
 import { invalidatePrefix } from "@/lib/fast-cache";
 
 export async function POST(req: Request) {
+  if (!isStaffAuthorized(req)) return NextResponse.json({ error: "Staff authentication required." }, { status: 401 });
   const body = await req.json().catch(() => null);
   const type = body?.type; // 'category' or 'item'
   const db = getSupabaseAdmin();
 
-  if (!db) {
-    return NextResponse.json({
-      success: true,
-      message: "Item saved (demo mode)"
-    });
-  }
+  if (!db) return NextResponse.json({ error: "Database is not configured; changes cannot be saved." }, { status: 503 });
 
   try {
     if (type === "category") {
@@ -35,6 +31,7 @@ export async function POST(req: Request) {
         .single();
 
       if (error) throw new Error(error.message);
+      invalidateMenuCache();
       return NextResponse.json({ success: true, category: data });
     } else {
       const parsed = menuItemSchema.safeParse(body.data);
@@ -68,6 +65,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  if (!isStaffAuthorized(req)) return NextResponse.json({ error: "Staff authentication required." }, { status: 401 });
   const body = await req.json().catch(() => null);
   const { id, is_available, price, name, description, is_active, category_id, image_url } = body || {};
 
@@ -76,11 +74,7 @@ export async function PATCH(req: Request) {
   }
 
   const db = getSupabaseAdmin();
-  if (!db) {
-    invalidateMenuCache();
-    invalidatePrefix("menu:");
-    return NextResponse.json({ success: true, message: "Updated in demo mode" });
-  }
+  if (!db) return NextResponse.json({ error: "Database is not configured; changes cannot be saved." }, { status: 503 });
 
   try {
     const updatePayload: any = {};
@@ -92,16 +86,15 @@ export async function PATCH(req: Request) {
     if (typeof category_id === "string") updatePayload.category_id = category_id;
     if (typeof image_url === "string") updatePayload.image_url = image_url;
 
-    const { error } = await db
-      .from("menu_items")
-      .update(updatePayload)
-      .eq("id", id);
+    if (Object.keys(updatePayload).length === 0) return NextResponse.json({ error: "No valid fields supplied for update." }, { status: 400 });
 
+    const { data, error } = await db.from("menu_items").update(updatePayload).eq("id", id).select("id, name, is_available, is_active, price, category_id, image_url, description").maybeSingle();
     if (error) throw new Error(error.message);
+    if (!data) return NextResponse.json({ error: "Menu item was not found; no changes were saved." }, { status: 404 });
 
     invalidateMenuCache();
     invalidatePrefix("menu:");
-    return NextResponse.json({ success: true, id });
+    return NextResponse.json({ success: true, item: data });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to update menu item." },
@@ -111,6 +104,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  if (!isStaffAuthorized(req)) return NextResponse.json({ error: "Staff authentication required." }, { status: 401 });
   const url = new URL(req.url);
   const id = url.searchParams.get("id");
   const type = url.searchParams.get("type") || "item";
@@ -119,57 +113,22 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Item ID is required for deletion" }, { status: 400 });
   }
 
-  // 1. If it's a demo item ID or offline demo mode
-  if (id.startsWith("meal-") || id.startsWith("cat-") || id.startsWith("item-")) {
-    if (type === "category") {
-      deleteDemoCategory(id);
-    } else {
-      deleteDemoMeal(id);
-    }
-    invalidateMenuCache();
-    invalidatePrefix("menu:");
-    return NextResponse.json({ success: true, id, message: "Item deleted successfully" });
-  }
-
   const db = getSupabaseAdmin();
-  if (!db) {
-    if (type === "category") {
-      deleteDemoCategory(id);
-    } else {
-      deleteDemoMeal(id);
-    }
-    invalidateMenuCache();
-    invalidatePrefix("menu:");
-    return NextResponse.json({ success: true, id, message: "Deleted (offline mode)" });
-  }
+  if (!db) return NextResponse.json({ error: "Database is not configured; deletion cannot be saved." }, { status: 503 });
 
   try {
     const table = type === "category" ? "categories" : "menu_items";
-
-    // 2. Attempt hard delete first
-    const { error: deleteError } = await db.from(table).delete().eq("id", id);
-
-    if (deleteError) {
-      // 3. Fallback to soft-delete if foreign key constraint blocks hard delete (e.g. meal has historical order items)
-      console.warn(`Hard delete failed on ${table}:${id} (${deleteError.message}). Performing graceful soft-delete.`);
-      const updateData =
-        type === "category"
-          ? { is_active: false }
-          : { is_active: false, is_available: false };
-
-      const { error: softError } = await db.from(table).update(updateData).eq("id", id);
-      if (softError) throw new Error(softError.message);
-    }
-
+    const updateData = type === "category" ? { is_active: false } : { is_active: false, is_available: false };
+    // Soft-delete keeps historical order references intact.
+    const { data, error } = await db.from(table).update(updateData).eq("id", id).select("id").maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return NextResponse.json({ error: "Record not found; nothing was deleted." }, { status: 404 });
     invalidateMenuCache();
     invalidatePrefix("menu:");
-    return NextResponse.json({ success: true, id, message: "Item deleted successfully" });
+    return NextResponse.json({ success: true, id, message: "Item archived from the active menu." });
   } catch (err) {
     console.error("Delete menu error:", err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to delete item." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to delete item." }, { status: 500 });
   }
 }
 

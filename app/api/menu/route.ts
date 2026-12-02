@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getDemoMenu, getDemoCategories } from "@/lib/demo-menu";
-import { getCachedMenu, setCachedMenu, getStaleMenu } from "@/lib/menu-cache";
+import { getCachedMenu, setCachedMenu } from "@/lib/menu-cache";
 import { shouldRevalidate, finishRevalidation } from "@/lib/fast-cache";
 
 async function fetchFreshMenu(includeUnavailable: boolean) {
   const db = getSupabaseAdmin();
   if (!db) {
-    return {
-      items: getDemoMenu(),
-      categories: getDemoCategories(),
-      demo: true
-    };
+    const allowDemo = process.env.NODE_ENV !== "production" || process.env.ALLOW_DEMO_DATA === "true";
+    return { items: allowDemo ? getDemoMenu() : [], categories: allowDemo ? getDemoCategories() : [], demo: allowDemo };
   }
 
   const categoriesQuery = db
@@ -52,9 +49,9 @@ async function fetchFreshMenu(includeUnavailable: boolean) {
   }));
 
   return {
-    items: items.length > 0 ? items : getDemoMenu(),
-    categories: categories.length > 0 ? categories : getDemoCategories(),
-    demo: items.length === 0
+    items,
+    categories: categories.filter((category: any) => items.some((item: any) => item.category_id === category.id)),
+    demo: false
   };
 }
 
@@ -82,7 +79,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json(cached, {
       headers: {
-        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300",
+        "Cache-Control": "no-store",
         "X-AYOTD-Cache": status
       }
     });
@@ -105,18 +102,12 @@ export async function GET(req: Request) {
 
     return NextResponse.json(result, {
       headers: {
-        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300",
+        "Cache-Control": "no-store",
         "X-AYOTD-Cache": "MISS"
       }
     });
   } catch (err) {
     console.warn("Fallback triggered on /api/menu:", err instanceof Error ? err.message : err);
-    const stale = getStaleMenu();
-    return NextResponse.json(stale, {
-      headers: {
-        "Cache-Control": "public, s-maxage=10, stale-while-revalidate=60",
-        "X-AYOTD-Cache": "FALLBACK-STALE"
-      }
-    });
+    return NextResponse.json({ items: [], categories: [], demo: false, error: "Menu temporarily unavailable" }, { status: 503, headers: { "Cache-Control": "no-store", "X-AYOTD-Cache": "ERROR" } });
   }
 }

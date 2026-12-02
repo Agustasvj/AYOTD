@@ -3,7 +3,7 @@ import type { MenuItem, Category } from "./types";
 export const demoCategories: Category[] = [
   { id: "cat-1", name: "Special Combos", description: "Value-packed meal bundles for campus foodies", sort_order: 1, is_active: true },
   { id: "cat-2", name: "Main Meals", description: "Authentic hearty dishes prepared fresh daily", sort_order: 2, is_active: true },
-  { id: "cat-3", name: "Student Favourites", description: "Delicious, filling & budget-friendly classics", sort_order: 3, is_active: true },
+  { id: "cat-3", name: "Student Budget Combos", description: "Delicious, filling & budget-friendly classics", sort_order: 3, is_active: true },
   { id: "cat-4", name: "Fast Bites & Sides", description: "Quick, tasty snacks and savoury pastry bites", sort_order: 4, is_active: true },
   { id: "cat-5", name: "Chilled Drinks", description: "Fresh seasonal juices and iced refreshments", sort_order: 5, is_active: true }
 ];
@@ -54,7 +54,7 @@ export const demoMenu: MenuItem[] = [
     name: "Double Chapati with Rich Yellow Beans (Madondo)",
     description: "Two flaky, layered layered chapatis served with coconut-infused yellow beans in thick onion-tomato sauce.",
     price: 150,
-    category: "Student Favourites",
+    category: "Student Budget Combos",
     category_id: "cat-3",
     image_url: "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=800&q=80",
     is_available: true
@@ -64,7 +64,7 @@ export const demoMenu: MenuItem[] = [
     name: "Spiced Green Grams (Dengu) & White Rice",
     description: "Tender whole green grams tempered with ginger, garlic, and fresh dhania, served with fluffy white rice.",
     price: 180,
-    category: "Student Favourites",
+    category: "Student Budget Combos",
     category_id: "cat-3",
     image_url: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80",
     is_available: true

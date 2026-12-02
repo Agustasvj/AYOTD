@@ -7,13 +7,11 @@ import { FoodModal } from "@/components/food-modal";
 import { CartDrawer } from "@/components/cart-drawer";
 import { FloatingCart } from "@/components/floating-cart";
 import type { CartLine, MenuItem, Category } from "@/lib/types";
-import { demoMenu, demoCategories } from "@/lib/demo-menu";
 import { kes } from "@/lib/money";
 import Link from "next/link";
 import {
   ArrowRight,
   Search,
-  Sparkles,
   Zap,
   Clock,
   ShieldCheck,
@@ -25,13 +23,12 @@ import {
 } from "lucide-react";
 
 export default function HomePage() {
-  // Pre-initialize with default catalog for instant 0ms First Contentful Paint
-  const [menu, setMenu] = useState<MenuItem[]>(demoMenu);
-  const [categories, setCategories] = useState<Category[]>(demoCategories);
+  const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedMeal, setSelectedMeal] = useState<MenuItem | null>(null);
   const [isCartHydrated, setIsCartHydrated] = useState(false);
@@ -64,27 +61,26 @@ export default function HomePage() {
   }, [cart, isCartHydrated]);
 
   useEffect(() => {
-    // Silently fetch and sync real-time database updates in the background
-    fetch("/api/menu")
-      .then((r) => r.json())
+    let cancelled = false;
+    fetch("/api/menu", { cache: "no-store" })
+      .then(async (r) => { if (!r.ok) throw new Error("Menu request failed"); return r.json(); })
       .then((d) => {
-        if (d.items && d.items.length > 0) {
-          setMenu(d.items);
-        }
-        if (d.categories && d.categories.length > 0) {
-          setCategories(d.categories);
-        }
+        if (cancelled) return;
+        setMenu(Array.isArray(d.items) ? d.items : []);
+        setCategories(Array.isArray(d.categories) ? d.categories : []);
       })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) { setMenu([]); setCategories([]); } })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, []);
 
   // Category pills list
   const categoryNames = useMemo(() => {
     const list = ["All"];
-    if (categories.length > 0) {
-      categories.forEach((c) => list.push(c.name));
-    } else {
-      const fromItems = Array.from(new Set(menu.map((x) => x.category || "Main Meals")));
+    const visibleCategories = categories.filter((category) => menu.some((item) => item.category_id === category.id && item.is_available !== false && item.is_active !== false));
+    visibleCategories.forEach((category) => list.push(category.name));
+    if (visibleCategories.length === 0) {
+      const fromItems = Array.from(new Set(menu.filter((item) => item.is_available !== false && item.is_active !== false).map((x) => x.category || "Main Meals")));
       list.push(...fromItems);
     }
     return Array.from(new Set(list));
@@ -101,7 +97,7 @@ export default function HomePage() {
         searchQuery.trim() === "" ||
         item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.description.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesSearch && item.is_available !== false && item.is_active !== false;
     });
   }, [menu, activeCategory, searchQuery]);
 
@@ -236,28 +232,6 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* PROMO / CAMPUS COMBOS BANNER */}
-        <section className="bg-red-950/30 border-b border-red-900/30 py-6">
-          <div className="container-shell flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="p-2.5 rounded-full bg-red-900/60 text-red-300 shrink-0">
-                <Sparkles size={18} />
-              </span>
-              <div>
-                <h4 className="font-bold text-sm text-white">
-                  Student Budget Combo: Chapati Madondo + Fresh Juice
-                </h4>
-                <p className="text-xs text-zinc-400">
-                  Only KES 250! Fuel up for revision and classes with our daily student deals.
-                </p>
-              </div>
-            </div>
-            <a href="#menu" className="text-xs font-bold text-red-400 hover:text-red-300 flex items-center gap-1">
-              View All Combos <ArrowRight size={14} />
-            </a>
           </div>
         </section>
 

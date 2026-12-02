@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { isStaffAuthorized } from "@/lib/admin-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { menuItemSchema, categorySchema } from "@/lib/validation";
 import { invalidateMenuCache } from "@/lib/menu-cache";
 import { invalidatePrefix } from "@/lib/fast-cache";
 
 export async function POST(req: Request) {
+  if (!isStaffAuthorized(req)) return NextResponse.json({ error: "Staff authentication required." }, { status: 401 });
   const body = await req.json().catch(() => null);
   const type = body?.type; // 'category' or 'item'
   const db = getSupabaseAdmin();
@@ -63,6 +65,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  if (!isStaffAuthorized(req)) return NextResponse.json({ error: "Staff authentication required." }, { status: 401 });
   const body = await req.json().catch(() => null);
   const { id, is_available, price, name, description, is_active, category_id, image_url } = body || {};
 
@@ -101,6 +104,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  if (!isStaffAuthorized(req)) return NextResponse.json({ error: "Staff authentication required." }, { status: 401 });
   const url = new URL(req.url);
   const id = url.searchParams.get("id");
   const type = url.searchParams.get("type") || "item";

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isStaffAuthorized } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
+  if (!isStaffAuthorized(req)) return NextResponse.json({ error: "Staff authentication required." }, { status: 401 });
   const db = getSupabaseAdmin();
   if (!db) return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   const { data, error } = await db.from("analytics_reports").select("id, title, period_start, period_end, snapshot, created_at").order("created_at", { ascending: false }).limit(50);
@@ -12,6 +14,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if (!isStaffAuthorized(req)) return NextResponse.json({ error: "Staff authentication required." }, { status: 401 });
   const db = getSupabaseAdmin();
   if (!db) return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   const body = await req.json().catch(() => ({}));

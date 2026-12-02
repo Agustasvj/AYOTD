@@ -14,19 +14,25 @@ import {
   Flame,
   CreditCard,
   Banknote,
-  RefreshCw
+  RefreshCw,
+  Archive,
+  Printer
 } from "lucide-react";
 
 export default function AnalyticsPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [periodStart, setPeriodStart] = useState<string | null>(null);
+  const [reports, setReports] = useState<any[]>([]);
+  const [archiving, setArchiving] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   async function loadData() {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/orders?limit=100");
       const data = await res.json();
-      setOrders(data.orders || []);
+      setOrders((data.orders || []).filter((order: any) => !periodStart || order.created_at >= periodStart));
     } catch {
       setOrders([]);
     } finally {
@@ -35,6 +41,9 @@ export default function AnalyticsPage() {
   }
 
   useEffect(() => {
+    const savedStart = localStorage.getItem("ayotd_analytics_period_start");
+    if (savedStart) setPeriodStart(savedStart);
+    fetch("/api/admin/reports", { cache: "no-store" }).then(r => r.json()).then(d => setReports(d.reports || [])).catch(() => {});
     loadData();
   }, []);
 
@@ -103,13 +112,11 @@ export default function AnalyticsPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => loadData()}
-          className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white text-xs flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh Analytics
-        </button>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto"><button onClick={() => loadData()} className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white text-xs flex items-center gap-1.5"><RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh</button><button disabled={archiving} onClick={async () => { setArchiving(true); setReportError(null); try { const res = await fetch("/api/admin/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ periodStart }) }); const data = await res.json(); if (!res.ok || !data.success) throw new Error(data.error || "Report archive failed"); setReports(prev => [data.report, ...prev]); const nextStart = data.report.period_end; setPeriodStart(nextStart); localStorage.setItem("ayotd_analytics_period_start", nextStart); setOrders([]); } catch (error) { setReportError(error instanceof Error ? error.message : "Report archive failed"); } finally { setArchiving(false); } }} className="p-2.5 rounded-xl bg-red-700 text-white text-xs flex items-center gap-1.5 disabled:opacity-50"><Archive size={14} /> {archiving ? "Archiving…" : "Archive & Reset"}</button></div>
       </div>
+
+      {reportError && <p className="text-xs text-rose-400">{reportError}</p>}
+      <section className="panel p-5 border-zinc-800 space-y-3"><div className="flex items-center justify-between"><div><h2 className="font-bold text-white">Archived reports</h2><p className="text-xs text-zinc-500">Saved snapshots remain available after resetting the current period.</p></div><span className="text-xs text-zinc-500">{reports.length} saved</span></div>{reports.length === 0 ? <p className="text-xs text-zinc-500">No archived reports yet.</p> : <div className="space-y-2">{reports.map((report) => <div key={report.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-zinc-900/70 p-3"><div><p className="text-sm font-semibold text-zinc-200">{report.title}</p><p className="text-[11px] text-zinc-500">{new Date(report.period_start || report.created_at).toLocaleString()} – {new Date(report.period_end).toLocaleString()} · {report.snapshot?.totalOrders ?? 0} orders · {kes(report.snapshot?.grossRevenue ?? 0)}</p></div><button onClick={() => window.print()} className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"><Printer size={13}/> Print</button></div>)}</div>}</section>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

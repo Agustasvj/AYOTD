@@ -32,7 +32,8 @@ export default function AnalyticsPage() {
     try {
       const res = await fetch("/api/admin/orders?limit=100");
       const data = await res.json();
-      setOrders((data.orders || []).filter((order: any) => !periodStart || order.created_at >= periodStart));
+      const activeStart = localStorage.getItem("ayotd_analytics_period_start") || periodStart;
+      setOrders((data.orders || []).filter((order: any) => !activeStart || order.created_at >= activeStart));
     } catch {
       setOrders([]);
     } finally {

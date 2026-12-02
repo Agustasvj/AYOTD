@@ -7,7 +7,7 @@
 insert into public.categories (name, description, sort_order, is_active) values
 ('Special Combos', 'Value-packed meal bundles for campus foodies', 1, true),
 ('Main Meals', 'Authentic hearty dishes prepared fresh daily', 2, true),
-('Student Favourites', 'Delicious, filling & budget-friendly classics', 3, true),
+('Student Budget Combos', 'Delicious, filling & budget-friendly classics', 3, true),
 ('Fast Bites & Sides', 'Quick, tasty snacks and savoury pastry bites', 4, true),
 ('Chilled Drinks', 'Fresh seasonal juices and iced refreshments', 5, true)
 on conflict (name) do update set
@@ -22,8 +22,8 @@ from (values
  ('Main Meals', 'Coastal Chicken Pilau', 'Fragrant spiced rice infused with whole cumin, cardamom and garlic, paired with juicy chicken drumstick and kachumbari.', 250::numeric, 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=800&q=80'),
  ('Main Meals', 'Slow-Braised Beef Stew & Fluffy Rice', 'Succulent cubes of beef simmered in a rich tomato, coriander and onion gravy, served with aromatic steamed rice.', 280::numeric, 'https://images.unsplash.com/photo-1547928576-a4a33237cbc3?w=800&q=80'),
  ('Main Meals', 'Fresh Tilapia Wet Fry with Ugali & Greens', 'Whole fresh Lake Victoria tilapia pan-fried and simmered in a spicy tomato relish with steaming hot ugali and sukuma wiki.', 380::numeric, 'https://images.unsplash.com/photo-1534939561126-855b8675edd7?w=800&q=80'),
- ('Student Favourites', 'Double Chapati with Rich Yellow Beans (Madondo)', 'Two flaky, layered chapatis served with coconut-infused yellow beans in thick onion-tomato sauce.', 150::numeric, 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=800&q=80'),
- ('Student Favourites', 'Spiced Green Grams (Dengu) & White Rice', 'Tender whole green grams tempered with ginger, garlic, and fresh dhania, served with fluffy white rice.', 180::numeric, 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80'),
+ ('Student Budget Combos', 'Double Chapati with Rich Yellow Beans (Madondo)', 'Two flaky, layered chapatis served with coconut-infused yellow beans in thick onion-tomato sauce.', 150::numeric, 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=800&q=80'),
+ ('Student Budget Combos', 'Spiced Green Grams (Dengu) & White Rice', 'Tender whole green grams tempered with ginger, garlic, and fresh dhania, served with fluffy white rice.', 180::numeric, 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80'),
  ('Fast Bites & Sides', 'AYOTD Sizzling Chips Masala', 'Fresh hand-cut golden fries tossed in our signature garlic-chilli masala sauce, sprinkled with fresh spring onions.', 180::numeric, 'https://images.unsplash.com/photo-1576107232684-1279f3908594?w=800&q=80'),
  ('Fast Bites & Sides', 'Crispy Beef Samosas (Pair)', 'Crispy, hand-rolled golden pastry pockets filled with seasoned minced beef, green chillies, and aromatic spices.', 100::numeric, 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=800&q=80'),
  ('Chilled Drinks', 'Fresh Tropical Passion & Mango Blend', 'Pure, freshly pressed Kenyan passion fruit and sweet mango juice over ice. 100% natural with no artificial sweeteners.', 120::numeric, 'https://images.unsplash.com/photo-1613478223719-2ab802602423?w=800&q=80'),

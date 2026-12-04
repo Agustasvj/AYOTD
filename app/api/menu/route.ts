@@ -50,7 +50,10 @@ async function fetchFreshMenu(includeUnavailable: boolean) {
 
   return {
     items,
-    categories: categories.filter((category: any) => items.some((item: any) => item.category_id === category.id)),
+    // Categories are first-class menu records. Keep active categories visible
+    // even when they do not have a meal assigned yet (the admin needs them
+    // in the Add Meal and category-management dropdowns).
+    categories,
     demo: false
   };
 }

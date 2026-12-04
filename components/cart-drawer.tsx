@@ -1,7 +1,7 @@
 "use client";
 
 import type { CartLine } from "@/lib/types";
-import { kes, KES_DELIVERY_FEE } from "@/lib/money";
+import { kes } from "@/lib/money";
 import { X, Minus, Plus, Trash2, ArrowRight, ShoppingBag, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
@@ -126,14 +126,8 @@ export function CartDrawer({
                   <span>Food Subtotal</span>
                   <span className="font-semibold text-white">{kes(subtotal)}</span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Est. Campus Delivery</span>
-                  <span className="text-xs text-zinc-300">
-                    +{kes(KES_DELIVERY_FEE)} (Free for Collection)
-                  </span>
-                </div>
                 <div className="pt-2 border-t border-zinc-800/80 flex justify-between font-bold text-lg text-white">
-                  <span>Order Subtotal</span>
+                  <span>Current total</span>
                   <span className="text-red-400">{kes(subtotal)}</span>
                 </div>
               </div>
@@ -144,7 +138,7 @@ export function CartDrawer({
                   onClick={onClose}
                   className="btn-primary w-full flex items-center justify-center gap-2 text-sm py-3 text-center"
                 >
-                  Proceed to Checkout <ArrowRight size={16} />
+                  Continue <ArrowRight size={16} />
                 </Link>
                 <button
                   onClick={onClearCart}
@@ -156,7 +150,7 @@ export function CartDrawer({
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500">
                 <ShieldCheck size={14} className="text-red-400" />
-                <span>Verified prices. Guest checkout (no account needed).</span>
+                <span>You can review quantities before placing your order.</span>
               </div>
             </div>
           )}

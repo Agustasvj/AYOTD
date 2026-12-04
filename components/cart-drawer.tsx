@@ -92,7 +92,8 @@ export function CartDrawer({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => onUpdateQuantity(line.item.id, -1)}
-                      className="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300 transition"
+                      aria-label={`Remove one ${line.item.name}`}
+                      className="w-10 h-10 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-200 transition"
                     >
                       <Minus size={13} />
                     </button>
@@ -101,7 +102,9 @@ export function CartDrawer({
                     </span>
                     <button
                       onClick={() => onUpdateQuantity(line.item.id, 1)}
-                      className="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300 transition"
+                      disabled={line.quantity >= 50}
+                      aria-label={`Add one ${line.item.name}`}
+                      className="w-10 h-10 rounded-full bg-red-700 hover:bg-red-600 disabled:opacity-40 flex items-center justify-center text-white transition"
                     >
                       <Plus size={13} />
                     </button>

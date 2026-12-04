@@ -302,8 +302,8 @@ export default function AdminOrdersPage() {
                         <div className="font-semibold text-xs text-white">
                           {o.fulfilment_type}
                         </div>
-                        {o.fulfilment_type === "DELIVERY" && (
-                          <div className="text-xs text-zinc-400 truncate max-w-xs flex items-center gap-1 mt-0.5" title={o.delivery_address || ""}>
+                        {o.delivery_address && (
+                          <div className="text-xs text-zinc-400 truncate max-w-xs flex items-center gap-1 mt-0.5" title={o.delivery_address}>
                             <MapPin size={11} className="text-red-400 shrink-0" />
                             <span>{o.delivery_address || "Campus Spot"}</span>
                           </div>

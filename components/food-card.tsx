@@ -3,23 +3,19 @@
 import type { MenuItem } from "@/lib/types";
 import { kes } from "@/lib/money";
 import { Plus, Check, Eye } from "lucide-react";
-import { useState } from "react";
 
 interface FoodCardProps {
   item: MenuItem;
-  onAdd: (item: MenuItem) => void;
+  selected: boolean;
+  onToggle: (item: MenuItem) => void;
   onSelect?: (item: MenuItem) => void;
 }
 
-export function FoodCard({ item, onAdd, onSelect }: FoodCardProps) {
-  const [added, setAdded] = useState(false);
-
-  function handleAdd(e: React.MouseEvent) {
+export function FoodCard({ item, selected, onToggle, onSelect }: FoodCardProps) {
+  function handleToggle(e: React.MouseEvent) {
     e.stopPropagation();
     if (!item.is_available) return;
-    onAdd(item);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 800);
+    onToggle(item);
   }
 
   const fallbackImage =
@@ -87,23 +83,24 @@ export function FoodCard({ item, onAdd, onSelect }: FoodCardProps) {
         </div>
 
         <button
-          onClick={handleAdd}
+          onClick={handleToggle}
           disabled={!item.is_available}
-          className={`flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full transition-all ${
+          aria-pressed={selected}
+          className={`flex items-center gap-1.5 text-xs font-bold px-4 py-2.5 rounded-full border transition-all ${
             !item.is_available
-              ? "bg-zinc-800 text-zinc-500 cursor-not-allowed"
-              : added
-              ? "bg-emerald-600 text-white"
-              : "bg-red-700 hover:bg-red-600 text-white shadow-sm shadow-red-950"
+              ? "bg-zinc-800 text-zinc-500 border-zinc-700 cursor-not-allowed"
+              : selected
+              ? "bg-emerald-600/15 border-emerald-500 text-emerald-300"
+              : "bg-red-700 hover:bg-red-600 border-red-600 text-white shadow-sm shadow-red-950"
           }`}
         >
-          {added ? (
+          {selected ? (
             <>
-              <Check size={14} /> Added
+              <Check size={14} /> Selected
             </>
           ) : (
             <>
-              <Plus size={14} /> Add
+              <Plus size={14} /> Select meal
             </>
           )}
         </button>

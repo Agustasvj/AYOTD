@@ -20,7 +20,10 @@ import {
   User,
   Sparkles,
   LogOut,
-  Settings
+  Settings,
+  Minus,
+  Plus,
+  ShoppingBag
 } from "lucide-react";
 import { AuthModal } from "@/components/auth-modal";
 import { EditProfileModal } from "@/components/edit-profile-modal";
@@ -79,7 +82,33 @@ function CheckoutContent() {
     return cachedCart;
   }, [params, menu, cachedCart]);
 
-  const subtotal = items.reduce((s, x) => s + x.item.price * x.quantity, 0);
+  // Keep a changeable copy so customers can adjust quantities before confirming.
+  const [checkoutItems, setCheckoutItems] = useState<typeof items>([]);
+  useEffect(() => {
+    setCheckoutItems(items);
+  }, [items]);
+
+  function updateCheckoutQuantity(id: string, delta: number) {
+    const updated = checkoutItems
+      .map((line) => line.item.id === id
+        ? { ...line, quantity: line.quantity + delta }
+        : line)
+      .filter((line) => line.quantity > 0);
+
+    setCheckoutItems(updated);
+    setCachedCart(updated);
+    const updatedItemsParam = updated
+      .map((line) => `${line.item.id}:${line.quantity}`)
+      .join(",");
+    router.replace(`/checkout?items=${encodeURIComponent(updatedItemsParam)}`, { scroll: false });
+    try {
+      localStorage.setItem("ayotd_cart", JSON.stringify(updated));
+    } catch {
+      // The current checkout remains usable if browser storage is unavailable.
+    }
+  }
+
+  const subtotal = checkoutItems.reduce((s, x) => s + x.item.price * x.quantity, 0);
 
   const [form, setForm] = useState({
     customerName: "",
@@ -188,7 +217,7 @@ function CheckoutContent() {
     setErrorMessage("");
     setStkPromptMessage("");
 
-    if (items.length === 0) {
+    if (checkoutItems.length === 0) {
       setErrorMessage("Your basket is empty. Please select food from the menu.");
       setBusy(false);
       return;
@@ -218,7 +247,7 @@ function CheckoutContent() {
       paymentMethod: "CASH",
       guestId: currentUser?.isGuest ? currentUser.id : undefined,
       customerId: currentUser && !currentUser.isGuest ? currentUser.id : undefined,
-      items: items.map((x) => ({
+      items: checkoutItems.map((x) => ({
         menuItemId: x.item.id,
         quantity: x.quantity
       }))
@@ -261,7 +290,7 @@ function CheckoutContent() {
   }
 
   return (
-    <div className="container-shell py-12 max-w-5xl">
+    <div className="container-shell py-8 sm:py-12 max-w-5xl">
       <Link
         href="/#menu"
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white mb-6"
@@ -271,12 +300,12 @@ function CheckoutContent() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800">
         <div>
-          <div className="eyebrow">Checkout & Order Placement</div>
+          <div className="eyebrow">Almost there · Step 2 of 2</div>
           <h1 className="text-3xl sm:text-4xl font-bold text-white mt-1">
-            Confirm Your Meal
+            A few details, then we cook!
           </h1>
-          <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Enter your name and phone number to place your order.
+          <p className="text-zinc-400 text-xs sm:text-sm mt-2">
+            Check your basket, tell us where to find you, and confirm your order.
           </p>
         </div>
       </div>
@@ -286,7 +315,7 @@ function CheckoutContent() {
           <Loader2 className="animate-spin mx-auto mb-3" size={24} />
           Loading your order items...
         </div>
-      ) : items.length === 0 ? (
+      ) : checkoutItems.length === 0 ? (
         <div className="panel p-12 text-center text-zinc-400 my-12 max-w-md mx-auto">
           <h2 className="text-xl font-bold text-white mb-2">No Items in Checkout</h2>
           <p className="text-xs text-zinc-500 mb-6">
@@ -403,7 +432,7 @@ function CheckoutContent() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-bold text-white">
-                  1. Your Contact Details
+                  Your details
                 </h2>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
@@ -480,42 +509,42 @@ function CheckoutContent() {
               </div>
             </div>
 
-            {/* Address */}
+            {/* Address — captured separately from the customer's name and instructions */}
             <div className="pt-4 border-t border-zinc-800 space-y-3">
               <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
                 Address *
               </label>
-              <input
+              <textarea
                 required
-                type="text"
-                placeholder="e.g. Hall 4, Room 218"
+                rows={2}
+                placeholder="e.g. Hall 4, Room 218, Moi University"
                 value={form.address}
                 onChange={(e) =>
                   setForm({ ...form, address: e.target.value })
                 }
-                className="text-sm"
+                className="text-sm resize-none"
               />
               <p className="text-[11px] text-zinc-500">
-                Your pickup/delivery location.
+                Tell us where to bring your order. Include your hostel, building and room number.
               </p>
             </div>
 
-            {/* Order Notes (Optional) */}
+            {/* Special instructions (optional) */}
             <div className="pt-4 border-t border-zinc-800 space-y-3">
               <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
-                Order Notes (Optional)
+                Special instructions (optional)
               </label>
-              <input
-                type="text"
-                placeholder="e.g. Extra chili, no onions..."
+              <textarea
+                rows={3}
+                placeholder="e.g. Extra chilli, no onions, sauce on the side..."
                 value={form.instructions}
                 onChange={(e) =>
                   setForm({ ...form, instructions: e.target.value })
                 }
-                className="text-sm"
+                className="text-sm resize-none"
               />
               <p className="text-[11px] text-zinc-500">
-                All orders are collected at our counter. Pay Cash on collection.
+                Let the kitchen know about spice, ingredients or anything else that matters.
               </p>
             </div>
 
@@ -552,20 +581,48 @@ function CheckoutContent() {
 
           {/* Order Summary Column */}
           <aside className="panel p-6 sm:p-8 h-fit space-y-6">
-            <h2 className="font-bold text-lg text-white">Order Summary</h2>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-2xl bg-red-950/70 border border-red-800/50 flex items-center justify-center text-red-300">
+                <ShoppingBag size={19} />
+              </div>
+              <div>
+                <h2 className="font-bold text-lg text-white">Your basket</h2>
+                <p className="text-xs text-zinc-500">Change quantities with the − and + buttons</p>
+              </div>
+            </div>
 
             <div className="divide-y divide-zinc-800/80">
-              {items.map((x) => (
-                <div key={x.item.id} className="py-3 flex justify-between gap-3 text-sm">
-                  <div>
-                    <div className="font-medium text-white">{x.item.name}</div>
-                    <div className="text-xs text-zinc-500">
-                      {x.quantity} × {kes(x.item.price)}
+              {checkoutItems.map((x) => (
+                <div key={x.item.id} className="py-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-sm text-white">{x.item.name}</div>
+                    <div className="text-xs text-zinc-500 mt-1">{kes(x.item.price)} each</div>
+                    <div className="text-sm font-bold text-red-300 mt-1">
+                      {kes(x.item.price * x.quantity)}
                     </div>
                   </div>
-                  <span className="font-bold text-zinc-200">
-                    {kes(x.item.price * x.quantity)}
-                  </span>
+                  <div className="flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 p-1">
+                    <button
+                      type="button"
+                      onClick={() => updateCheckoutQuantity(x.item.id, -1)}
+                      aria-label={`Remove one ${x.item.name}`}
+                      className="h-9 w-9 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-200 transition"
+                    >
+                      <Minus size={15} />
+                    </button>
+                    <span className="w-5 text-center text-sm font-bold text-white tabular-nums">
+                      {x.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateCheckoutQuantity(x.item.id, 1)}
+                      aria-label={`Add one ${x.item.name}`}
+                      disabled={x.quantity >= 50}
+                      className="h-9 w-9 rounded-full bg-red-700 hover:bg-red-600 disabled:opacity-40 flex items-center justify-center text-white transition"
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -576,7 +633,7 @@ function CheckoutContent() {
                 <span>{kes(subtotal)}</span>
               </div>
               <div className="pt-3 border-t border-zinc-800 flex justify-between font-bold text-xl text-white">
-                <span>Grand Total</span>
+                <span>Total to pay</span>
                 <span className="text-red-400">{kes(grandTotal)}</span>
               </div>
             </div>

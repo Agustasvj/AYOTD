@@ -114,6 +114,16 @@ export default function HomePage() {
     });
   }
 
+  // Menu selection is a simple on/off choice; quantities are adjusted in the basket.
+  function toggleCartItem(item: MenuItem) {
+    setCart((prev) => {
+      const alreadySelected = prev.some((line) => line.item.id === item.id);
+      return alreadySelected
+        ? prev.filter((line) => line.item.id !== item.id)
+        : [...prev, { item, quantity: 1 }];
+    });
+  }
+
   function updateQuantity(id: string, delta: number) {
     setCart((prev) =>
       prev
@@ -279,6 +289,16 @@ export default function HomePage() {
             ))}
           </div>
 
+          <div className="mb-5 flex flex-col gap-2 rounded-2xl border border-red-900/40 bg-red-950/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-bold text-white">Choose what you would like to eat</p>
+              <p className="mt-1 text-xs text-zinc-400">Tap “Select meal” on every dish you want. You can choose several, then open your basket to continue.</p>
+            </div>
+            <div className="shrink-0 rounded-full border border-red-800/50 bg-zinc-950/60 px-3 py-2 text-xs font-semibold text-red-200">
+              {cart.length} {cart.length === 1 ? "dish" : "dishes"} selected
+            </div>
+          </div>
+
           {/* Meals Grid */}
           {loading ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -296,7 +316,8 @@ export default function HomePage() {
                 <FoodCard
                   key={item.id}
                   item={item}
-                  onAdd={addToCart}
+                  selected={cart.some((line) => line.item.id === item.id)}
+                  onToggle={toggleCartItem}
                   onSelect={(m) => setSelectedMeal(m)}
                 />
               ))}

@@ -96,6 +96,11 @@ function CheckoutContent() {
       .filter((line) => line.quantity > 0);
 
     setCheckoutItems(updated);
+    setCachedCart(updated);
+    const updatedItemsParam = updated
+      .map((line) => `${line.item.id}:${line.quantity}`)
+      .join(",");
+    router.replace(`/checkout?items=${encodeURIComponent(updatedItemsParam)}`, { scroll: false });
     try {
       localStorage.setItem("ayotd_cart", JSON.stringify(updated));
     } catch {

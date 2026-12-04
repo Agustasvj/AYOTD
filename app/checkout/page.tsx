@@ -295,12 +295,12 @@ function CheckoutContent() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800">
         <div>
-          <div className="eyebrow">Checkout & Order Placement</div>
+          <div className="eyebrow">Almost there · Step 2 of 2</div>
           <h1 className="text-3xl sm:text-4xl font-bold text-white mt-1">
-            Confirm Your Meal
+            A few details, then we cook!
           </h1>
-          <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Enter your name and phone number to place your order.
+          <p className="text-zinc-400 text-xs sm:text-sm mt-2">
+            Check your basket, tell us where to find you, and confirm your order.
           </p>
         </div>
       </div>
@@ -310,7 +310,7 @@ function CheckoutContent() {
           <Loader2 className="animate-spin mx-auto mb-3" size={24} />
           Loading your order items...
         </div>
-       ) : checkoutItems.length === 0 ? (
+      ) : checkoutItems.length === 0 ? (
         <div className="panel p-12 text-center text-zinc-400 my-12 max-w-md mx-auto">
           <h2 className="text-xl font-bold text-white mb-2">No Items in Checkout</h2>
           <p className="text-xs text-zinc-500 mb-6">
@@ -527,7 +527,7 @@ function CheckoutContent() {
             {/* Special instructions (optional) */}
             <div className="pt-4 border-t border-zinc-800 space-y-3">
               <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
-                Order Notes (Optional)
+                Special instructions (optional)
               </label>
               <textarea
                 rows={3}

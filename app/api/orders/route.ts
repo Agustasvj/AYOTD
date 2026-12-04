@@ -109,7 +109,8 @@ export async function POST(request: Request) {
         source: "WEBSITE",
         status: "PENDING",
         fulfilment_type: input.fulfilmentType,
-        delivery_address: input.fulfilmentType === "DELIVERY" ? input.address : null,
+        // The ordering flow collects a location even when fulfilment is fixed internally.
+        delivery_address: input.address || null,
         instructions: input.instructions || null,
         subtotal: subtotal,
         delivery_fee: deliveryFee,

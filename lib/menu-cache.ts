@@ -8,8 +8,11 @@ export interface MenuCacheEntry {
 }
 
 const MENU_KEY = "menu:public";
-const MENU_TTL_MS = 60 * 1000; // 60s fresh
-const MENU_STALE_MS = 10 * 60 * 1000; // 10 minutes stale
+// The menu must match what the WhatsApp bot shows (it reads the database live).
+// Each server instance keeps its own memory cache, so keep it very short and never
+// serve stale copies.
+const MENU_TTL_MS = 5 * 1000; // 5s fresh
+const MENU_STALE_MS = MENU_TTL_MS; // no stale window
 
 export function getCachedMenu(includeUnavailable: boolean): {
   data: MenuCacheEntry | null;

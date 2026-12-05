@@ -1,5 +1,3 @@
-import { demoMenu, demoCategories } from "./demo-menu";
-
 interface CacheItem<T> {
   data: T;
   cachedAt: number;
@@ -75,30 +73,3 @@ export function shouldRevalidate(key: string): boolean {
 export function finishRevalidation(key: string) {
   activeRevalidations.delete(key);
 }
-
-// ---------------------------------------------------------------------------
-// Pre-seeding: Initialize instant in-memory defaults on application boot
-// ---------------------------------------------------------------------------
-setToCache(
-  "menu:public",
-  {
-    items: demoMenu,
-    categories: demoCategories,
-    demo: false
-  },
-  60000, // 60s fresh
-  600000 // 10m stale
-);
-
-setToCache(
-  "riders:active",
-  {
-    riders: [
-      { id: "rider-1", full_name: "Kevin (Campus Rider #1)", role: "DELIVERY", phone: "0711000111" },
-      { id: "rider-2", full_name: "Samuel (Campus Rider #2)", role: "DELIVERY", phone: "0722000222" }
-    ]
-  },
-  60000, // 60s fresh
-  600000 // 10m stale
-);
-

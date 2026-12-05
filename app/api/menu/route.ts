@@ -4,6 +4,8 @@ import { getDemoMenu, getDemoCategories } from "@/lib/demo-menu";
 import { getCachedMenu, setCachedMenu } from "@/lib/menu-cache";
 import { shouldRevalidate, finishRevalidation } from "@/lib/fast-cache";
 
+export const dynamic = "force-dynamic";
+
 async function fetchFreshMenu(includeUnavailable: boolean) {
   const db = getSupabaseAdmin();
   if (!db) {

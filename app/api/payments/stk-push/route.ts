@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { stkPushInputSchema } from "@/lib/validation";
-import { initiateSTKPush, getDarajaConfig, DarajaBusinessType } from "@/lib/daraja";
+import { initiateSTKPush, getDarajaConfig, getMissingDarajaVars, DarajaBusinessType } from "@/lib/daraja";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -21,7 +21,16 @@ export async function POST(req: Request) {
   };
   const config = getDarajaConfig();
 
-  // If Daraja credentials are not set on server, provide a clear sandbox/dev message
+  // Never pretend a payment prompt was sent. On the live site a missing setting is an error
+  // that names exactly what to fix; the "mock" reply is only for local development.
+  if (!config.isConfigured && process.env.NODE_ENV === "production") {
+    const missing = getMissingDarajaVars();
+    console.error("[Daraja] STK push requested but settings are missing:", missing.join(", "));
+    return NextResponse.json(
+      { error: `M-Pesa is not set up on this server. Missing settings: ${missing.join(", ") || "unknown"}.` },
+      { status: 503 }
+    );
+  }
   if (!config.isConfigured) {
     return NextResponse.json({
       success: true,
@@ -84,7 +93,11 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     success: true,
-    message: result.customerMessage || "M-Pesa STK Push prompt sent to your phone. Please enter your M-Pesa PIN.",
+    message:
+      (result.customerMessage || "M-Pesa STK Push prompt sent to your phone. Please enter your M-Pesa PIN.") +
+      (config.environment !== "production"
+        ? " (Sandbox mode: Safaricom normally does not send a real prompt to your own phone. Test it from the Daraja portal simulator.)"
+        : ""),
     checkoutRequestId: result.checkoutRequestId
   });
 }

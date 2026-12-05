@@ -4,7 +4,6 @@ import { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import type { MenuItem } from "@/lib/types";
-import { demoMenu } from "@/lib/demo-menu";
 import { kes, KES_DELIVERY_FEE } from "@/lib/money";
 import { validateKenyanPhone } from "@/lib/validation";
 import {
@@ -26,7 +25,7 @@ function ManualOrderContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [menu, setMenu] = useState<MenuItem[]>(demoMenu);
+  const [menu, setMenu] = useState<MenuItem[]>([]);
   const [loadingMenu, setLoadingMenu] = useState(false);
 
   // Form State

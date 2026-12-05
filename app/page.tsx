@@ -156,7 +156,7 @@ export default function HomePage() {
         <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-zinc-950 via-zinc-950 to-black">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,rgba(185,28,53,.22),transparent_50%)]" />
 
-          <div className="container-shell relative py-20 md:py-32 grid lg:grid-cols-[1.15fr_0.85fr] gap-12 items-center">
+          <div className="container-shell relative py-20 md:py-32">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-950/60 border border-red-800/50 text-red-300 text-xs font-semibold mb-6">
                 <Flame size={14} className="text-red-400" />
@@ -203,42 +203,6 @@ export default function HomePage() {
                 <div className="flex items-center gap-2">
                   <MessageCircle size={16} className="text-red-400 shrink-0" />
                   <span>WhatsApp orders synced</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Hero Visual Card */}
-            <div className="relative">
-              <div className="panel p-3 border border-red-950/60 shadow-[0_0_50px_rgba(185,28,53,0.15)] rotate-1 hover:rotate-0 transition-transform duration-500">
-                <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-900">
-                  <img
-                    src="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=900&q=80"
-                    alt="AYOTD Coastal Special"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
-
-                  {/* Highlight pill */}
-                  <div className="absolute bottom-5 inset-x-5 p-4 rounded-xl bg-black/80 backdrop-blur-md border border-white/10 flex justify-between items-center">
-                    <div>
-                      <div className="text-[11px] text-red-400 font-bold uppercase tracking-wider">
-                        Today&apos;s Chef Special
-                      </div>
-                      <div className="text-lg font-bold text-white mt-0.5">
-                        Swahili Chicken Biryani
-                      </div>
-                      <div className="text-xs text-zinc-400">Layered basmati & kachumbari</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-xl font-black text-red-400">{kes(320)}</div>
-                      <a
-                        href="#menu"
-                        className="text-xs font-semibold text-zinc-300 hover:text-white underline mt-0.5 inline-block"
-                      >
-                        Order now →
-                      </a>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>

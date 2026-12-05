@@ -8,12 +8,13 @@ interface DarajaTokenCache {
 let tokenCache: DarajaTokenCache | null = null;
 
 export function getDarajaConfig() {
-  const consumerKey = process.env.DARAJA_CONSUMER_KEY;
-  const consumerSecret = process.env.DARAJA_CONSUMER_SECRET;
-  const shortcode = process.env.DARAJA_SHORTCODE;
-  const passkey = process.env.DARAJA_PASSKEY;
-  const callbackUrl = process.env.DARAJA_CALLBACK_URL;
-  const environment = process.env.DARAJA_ENVIRONMENT || "sandbox";
+  // trim(): a stray space or newline pasted into the hosting dashboard silently breaks authentication.
+  const consumerKey = process.env.DARAJA_CONSUMER_KEY?.trim();
+  const consumerSecret = process.env.DARAJA_CONSUMER_SECRET?.trim();
+  const shortcode = process.env.DARAJA_SHORTCODE?.trim();
+  const passkey = process.env.DARAJA_PASSKEY?.trim();
+  const callbackUrl = process.env.DARAJA_CALLBACK_URL?.trim();
+  const environment = (process.env.DARAJA_ENVIRONMENT || "sandbox").trim().toLowerCase();
 
   const isConfigured = Boolean(consumerKey && consumerSecret && shortcode && passkey && callbackUrl);
 
@@ -33,15 +34,32 @@ export function getDarajaConfig() {
   };
 }
 
+/** Names (never values) of the Daraja settings that are missing on this server. */
+export function getMissingDarajaVars(): string[] {
+  const required: Record<string, string | undefined> = {
+    DARAJA_CONSUMER_KEY: process.env.DARAJA_CONSUMER_KEY,
+    DARAJA_CONSUMER_SECRET: process.env.DARAJA_CONSUMER_SECRET,
+    DARAJA_SHORTCODE: process.env.DARAJA_SHORTCODE,
+    DARAJA_PASSKEY: process.env.DARAJA_PASSKEY,
+    DARAJA_CALLBACK_URL: process.env.DARAJA_CALLBACK_URL
+  };
+  return Object.keys(required).filter((name) => !required[name]?.trim());
+}
+
+/** Daraja timestamps are Nairobi time (EAT), regardless of where the server runs (Vercel runs in UTC). */
 export function generateDarajaTimestamp(): string {
-  const date = new Date();
-  const YYYY = date.getFullYear();
-  const MM = String(date.getMonth() + 1).padStart(2, "0");
-  const DD = String(date.getDate()).padStart(2, "0");
-  const HH = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  const ss = String(date.getSeconds()).padStart(2, "0");
-  return `${YYYY}${MM}${DD}${HH}${mm}${ss}`;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || "00";
+  return `${get("year")}${get("month")}${get("day")}${get("hour")}${get("minute")}${get("second")}`;
 }
 
 export function generateDarajaPassword(shortcode: string, passkey: string, timestamp: string): string {
@@ -67,7 +85,10 @@ export async function getDarajaAccessToken(): Promise<string> {
 
   if (!res.ok) {
     const errorText = await res.text();
-    throw new Error(`Daraja OAuth authentication failed: ${res.status} ${errorText}`);
+    console.error("[Daraja] OAuth failed", { status: res.status, body: errorText.slice(0, 300), baseUrl: config.baseUrl });
+    throw new Error(
+      `Safaricom rejected the consumer key/secret (HTTP ${res.status}). Check DARAJA_CONSUMER_KEY, DARAJA_CONSUMER_SECRET and DARAJA_ENVIRONMENT (${config.environment}).`
+    );
   }
 
   const data = await res.json();
@@ -110,6 +131,13 @@ export async function initiateSTKPush(params: InitiateSTKPushParams): Promise<ST
 
   const businessType = params.businessType || "paybill";
 
+  if (!/^https:\/\//i.test(config.callbackUrl || "") || /localhost|127\.0\.0\.1/i.test(config.callbackUrl || "")) {
+    return {
+      success: false,
+      error: "DARAJA_CALLBACK_URL must be a public https address (for example https://your-site.vercel.app/api/payments/mpesa/callback). Safaricom rejects localhost and http addresses."
+    };
+  }
+
   try {
     const accessToken = await getDarajaAccessToken();
     const timestamp = generateDarajaTimestamp();
@@ -146,12 +174,30 @@ export async function initiateSTKPush(params: InitiateSTKPushParams): Promise<ST
       body: JSON.stringify(payload)
     });
 
-    const data = await res.json();
+    const rawBody = await res.text();
+    let data: any = {};
+    try {
+      data = rawBody ? JSON.parse(rawBody) : {};
+    } catch {
+      data = {};
+    }
 
-    if (!res.ok || data.ResponseCode !== "0") {
+    if (!res.ok || String(data.ResponseCode) !== "0") {
+      // Full detail goes to the server log (Vercel > Logs) so the real reason is never hidden.
+      console.error("[Daraja] STK push rejected", {
+        httpStatus: res.status,
+        environment: config.environment,
+        body: rawBody.slice(0, 500)
+      });
+      const reason =
+        data.errorMessage ||
+        data.ResponseDescription ||
+        (res.status >= 500
+          ? "Safaricom is not responding right now (their sandbox is often slow or down). Please try again in a minute."
+          : "Safaricom STK Push failed to initiate.");
       return {
         success: false,
-        error: data.errorMessage || data.ResponseDescription || "Safaricom STK Push failed to initiate."
+        error: data.errorCode ? `${reason} (code ${data.errorCode})` : reason
       };
     }
 

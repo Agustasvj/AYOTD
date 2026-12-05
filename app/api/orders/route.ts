@@ -46,11 +46,8 @@ export async function POST(request: Request) {
     .select("id, name, price, is_available")
     .in("id", ids);
 
-  let verifiedMenu = menu;
-  if (!verifiedMenu || verifiedMenu.length === 0) {
-    // Check if matching demo IDs
-    verifiedMenu = demoMenu.filter((m) => ids.includes(m.id));
-  }
+  // Only real menu rows count. Placeholder (demo) meals can never be ordered.
+  const verifiedMenu = menu;
 
   if (!verifiedMenu || verifiedMenu.length !== new Set(ids).size) {
     return NextResponse.json(

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createManualOrderSchema } from "@/lib/validation";
-import { demoMenu } from "@/lib/demo-menu";
 import { KES_DELIVERY_FEE } from "@/lib/money";
 
 export async function POST(req: Request) {
@@ -33,11 +32,8 @@ export async function POST(req: Request) {
     .select("id, name, price, is_available")
     .in("id", itemIds);
 
-  let itemsToProcess = menu;
-  // If not found in DB but matches demo data, fall back gracefully
-  if (!itemsToProcess || itemsToProcess.length === 0) {
-    itemsToProcess = demoMenu.filter((m) => itemIds.includes(m.id));
-  }
+  // Only real menu rows count. Placeholder (demo) meals can never be ordered.
+  const itemsToProcess = menu;
 
   if (!itemsToProcess || itemsToProcess.length !== new Set(itemIds).size) {
     return NextResponse.json(

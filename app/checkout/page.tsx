@@ -5,7 +5,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import type { MenuItem } from "@/lib/types";
-import { demoMenu } from "@/lib/demo-menu";
 import { kes } from "@/lib/money";
 import { validateKenyanPhone } from "@/lib/validation";
 import {
@@ -31,8 +30,8 @@ import { EditProfileModal } from "@/components/edit-profile-modal";
 function CheckoutContent() {
   const router = useRouter();
   const params = useSearchParams();
-  // Initialize with demoMenu so checkout items resolve instantly
-  const [menu, setMenu] = useState<MenuItem[]>(demoMenu);
+  // Start empty: placeholder meals must never appear. Items resolve once the live menu loads.
+  const [menu, setMenu] = useState<MenuItem[]>([]);
   const [menuLoading, setMenuLoading] = useState(false);
 
   useEffect(() => {

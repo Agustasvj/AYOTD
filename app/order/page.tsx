@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check, Minus, Plus, Trash2, AlertCircle } from "
 import type { Category, MenuItem } from "@/lib/types";
 import { kes, KES_DELIVERY_FEE } from "@/lib/money";
 import { validateKenyanPhone } from "@/lib/validation";
+import { SiteHeader } from "@/components/site-header";
 import "./order.css";
 
 /**
@@ -323,16 +324,7 @@ export default function OrderPage() {
 
   return (
     <div className="ayotd-order">
-      <header className="ao-header">
-        <Link href="/" className="ao-brand" aria-label="AYOTD home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.jpg" alt="" />
-          <span>AYOTD</span>
-        </Link>
-        <Link href="/track" className="ao-link">
-          📦 Track my order
-        </Link>
-      </header>
+      <SiteHeader cartCount={itemCount} onOpenCart={() => { if (mealCount > 0 && step !== "done") setStep(2); }} />
 
       <main className="ao-main">
         {step !== "done" && (
@@ -531,7 +523,7 @@ export default function OrderPage() {
                   className="ao-input"
                   type="text"
                   autoComplete="name"
-                  placeholder="e.g. Winnie Juma"
+                  placeholder="Name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   onBlur={() => setTouched((t) => ({ ...t, name: true }))}

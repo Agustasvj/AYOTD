@@ -179,9 +179,9 @@ export default function HomePage() {
 
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-8">
-                <a href="#menu" className="btn-primary inline-flex items-center gap-2 text-sm px-6 py-3.5 w-full sm:w-auto justify-center">
-                  Explore Today&apos;s Menu <ArrowRight size={17} />
-                </a>
+                <Link href="/order" className="btn-primary inline-flex items-center gap-2 text-sm px-6 py-3.5 w-full sm:w-auto justify-center">
+                  Start My Order <ArrowRight size={17} />
+                </Link>
                 <Link
                   href="/track"
                   className="btn-secondary inline-flex items-center gap-2 text-sm px-5 py-3.5 hover:border-zinc-500 w-full sm:w-auto justify-center"

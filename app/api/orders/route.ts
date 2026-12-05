@@ -7,6 +7,10 @@ import { dispatchOrderStatusNotification } from "@/lib/notifications";
 import { invalidatePrefix } from "@/lib/fast-cache";
 
 export async function POST(request: Request) {
+  // Orders from the WhatsApp bot carry a shared secret so they are tagged WHATSAPP_DM in the admin portal.
+  const botKey = process.env.BOT_API_KEY;
+  const isBotOrder = Boolean(botKey) && request.headers.get("x-bot-key") === botKey;
+
   const parsed = createOrderSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
@@ -106,7 +110,7 @@ export async function POST(request: Request) {
       .insert({
         order_number: orderNumber,
         customer_id: customer.id,
-        source: "WEBSITE",
+        source: isBotOrder ? "WHATSAPP_DM" : "WEBSITE",
         status: "PENDING",
         fulfilment_type: input.fulfilmentType,
         // The ordering flow collects a location even when fulfilment is fixed internally.
@@ -142,7 +146,9 @@ export async function POST(request: Request) {
       order_id: order.id,
       old_status: null,
       new_status: "PENDING",
-      note: input.guestId
+      note: isBotOrder
+        ? "Order placed via WhatsApp bot"
+        : input.guestId
         ? `Order placed online (Guest: ${input.guestId})`
         : "Order placed online via customer account"
     });
